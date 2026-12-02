@@ -15,14 +15,14 @@ attribution.
 
 ## Render
 
-The `intelligeo-app/render.yaml` Blueprint defines a public static site that
+The root `render.yaml` Blueprint defines a public static site that
 automatically deploys each commit to the connected GitHub branch.
 
-1. Publish the `intelligeo-app/` subdirectory to the `intelligeo/intelligeo-app`
-   GitHub repository without including unrelated local deletions.
+1. Publish the application files to the root of the `intelligeo/intelligeo-app`
+   GitHub repository.
 2. In the Render dashboard, choose **New > Blueprint**, connect GitHub, and
-   select `intelligeo/intelligeo-app`, the published branch, and the Blueprint
-   path `intelligeo-app/render.yaml`.
+   select `intelligeo/intelligeo-app` and the published branch. Render will use
+   the default Blueprint path `render.yaml`.
 3. Confirm the Blueprint and follow the first deployment in the Render logs.
    The build installs dependencies, runs focused tests, and builds the frontend.
 4. Check the deployed site and the workflows listed below.

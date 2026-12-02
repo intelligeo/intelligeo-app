@@ -7,6 +7,8 @@ require those components are unavailable in this demo.
 
 Configuration, deployment instructions, and checks: [deployment/README.md](deployment/README.md).
 
+The upstream GeoLibre license is retained in [LICENSE.geolibre](LICENSE.geolibre).
+
 The original project and its documentation follow.
 
 # GeoLibre

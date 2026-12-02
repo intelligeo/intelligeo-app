@@ -4,7 +4,6 @@
       "type": "web",
       "name": "intelligeo-terre-di-pedemonte",
       "runtime": "static",
-      "rootDir": "intelligeo-app",
       "buildCommand": "npm ci && node scripts/build-intelligeo.mjs",
       "staticPublishPath": "apps/geolibre-desktop/dist",
       "autoDeployTrigger": "commit",
