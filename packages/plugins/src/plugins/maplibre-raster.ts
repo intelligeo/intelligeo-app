@@ -53,6 +53,7 @@ import { readableStacLayerHref } from "./stac-signing";
 import { configureMapboxRasterEngine } from "./raster-mapbox-compat";
 import { focusPanel, restorePanelFocus } from "./panel-focus";
 import { datumShiftEpsgResolver, type EpsgResolver } from "./epsg-datum-resolver";
+import { ticinoCogProxyUrl } from "./ticino-cog-proxy";
 
 const rasterControlPosition: GeoLibreMapControlPosition = "top-left";
 const RASTER_PANEL_CLASS = "geolibre-raster-panel";
@@ -1164,8 +1165,21 @@ function defaultRasterZoomToPreference(control: RasterControl): void {
   const manager = (control as unknown as RasterControlInternals)._layerManager;
   if (!manager?.addRaster || manager.geolibreZoomToPatched) return;
   const addRaster = manager.addRaster.bind(manager);
-  manager.addRaster = (source, options) =>
-    addRaster(source, { ...options, zoomTo: options?.zoomTo ?? shouldZoomToNewLayers() });
+  manager.addRaster = (source, options) => {
+    const deployment =
+      typeof window === "undefined"
+        ? undefined
+        : (window as unknown as { __GEOLIBRE_DEPLOYMENT_ENV__?: Record<string, string> })
+            .__GEOLIBRE_DEPLOYMENT_ENV__;
+    const readable =
+      typeof source === "string" && deployment?.VITE_INTELLIGEO_TICINO_COG_PROXY === "1"
+        ? ticinoCogProxyUrl(source, window.location.origin)
+        : source;
+    return addRaster(readable, {
+      ...options,
+      zoomTo: options?.zoomTo ?? shouldZoomToNewLayers(),
+    });
+  };
   manager.geolibreZoomToPatched = true;
 }
 

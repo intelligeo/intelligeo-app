@@ -484,6 +484,15 @@ export function BrowserPanel({
         });
         return;
       }
+      if (
+        entry.kind === "wms" &&
+        !serviceFieldString(entry.fields, "layers").trim()
+      ) {
+        openAddData("wms", {
+          url: typeof entry.fields.endpoint === "string" ? entry.fields.endpoint : undefined,
+        });
+        return;
+      }
       beginBusy(node.id);
       try {
         await applyServiceEntry(entry, { addLayer, mapControllerRef });

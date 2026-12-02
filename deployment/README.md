@@ -36,12 +36,20 @@ them are unavailable. GeoLibre's existing AI features are retained and may
 require a provider and user credentials. Do not put keys in code or public
 configuration.
 
+Ticino COG URLs under `https://data.geo.ti.ch/cog/` are routed through the
+site's `/ticino-cog/` rewrite. Saved raster layers can therefore reference this
+site's URL. Other hosts are unchanged and must allow cross-origin access. The
+rewrite must preserve HTTP range requests; verify this on Render after deployment.
+
 ## Post-Deployment Checks
 
 - Open the demo in a new session and check the language, initial view, and three
   preconfigured layers.
-- Select each WMS in the service library, retrieve its catalog, search for a
-  layer, and add it to the map; check attribution and the legend.
+- Select each WMS in the Browser, retrieve its catalog in the WMS form, search
+   for a layer, and add it to the map; check attribution and the legend.
+- Request a Ticino COG through `/ticino-cog/` with a `Range` header and verify
+   a `206 Partial Content` response with `Content-Range`, then add the original
+   Ticino URL as a raster and confirm that it renders.
 - Confirm that a saved and reopened project retains its view and layers.
 - Check the Render logs, HTTPS access, and desktop and mobile layouts.
 - Check each layer's terms of use and limitations before using the demo for

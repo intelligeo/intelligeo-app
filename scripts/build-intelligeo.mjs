@@ -17,6 +17,8 @@ run(process.execPath, [
   "tsx",
   "--test",
   "tests/service-library.test.ts",
+  "tests/component-browser-wms-catalog.test.ts",
+  "tests/ticino-cog-proxy.test.ts",
   "tests/component-wms-source.test.ts",
   "tests/add-data-helpers.test.ts",
   "tests/startup-project-settings.test.ts",
@@ -31,6 +33,7 @@ const services = JSON.parse(readFileSync(resolve(root, "deployment/swiss-service
 const deployment = {
   VITE_GEOLIBRE_APP_NAME: "IntelliGeo",
   VITE_GEOLIBRE_SERVICES: JSON.stringify(services),
+  VITE_INTELLIGEO_TICINO_COG_PROXY: "1",
 };
 writeFileSync(
   resolve(root, "apps/geolibre-desktop/dist/geolibre-runtime-config.js"),

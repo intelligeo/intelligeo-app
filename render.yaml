@@ -20,6 +20,7 @@
         }
       ],
       "routes": [
+        { "type": "rewrite", "source": "/ticino-cog/*", "destination": "https://data.geo.ti.ch/cog/*" },
         { "type": "rewrite", "source": "/*", "destination": "/index.html" }
       ]
     }
