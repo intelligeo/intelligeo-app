@@ -18,6 +18,7 @@ run(process.execPath, [
   "--test",
   "tests/service-library.test.ts",
   "tests/component-browser-wms-catalog.test.ts",
+  "tests/file-io-dialogs.test.ts",
   "tests/ticino-cog-proxy.test.ts",
   "tests/component-wms-source.test.ts",
   "tests/add-data-helpers.test.ts",

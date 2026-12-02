@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 // These modules import Tauri plugin wrappers, which are safe to load under Node
 // as long as nothing calls into them (every path below stays in the browser
 // branch because `window.__TAURI_INTERNALS__` is absent).
-import { saveProjectFile } from "../apps/geolibre-desktop/src/lib/file-io/project-files";
+import { createEmptyProject, serializeProject } from "@geolibre/core";
+import { openProjectFile, saveProjectFile } from "../apps/geolibre-desktop/src/lib/file-io/project-files";
 import { photoPickPaths } from "../apps/geolibre-desktop/src/lib/file-io/raster-photo-files";
 
 describe("photoPickPaths", () => {
@@ -28,6 +29,120 @@ describe("photoPickPaths", () => {
     ];
     assert.deepEqual(photoPickPaths(uris, false), uris);
     assert.deepEqual(photoPickPaths(uris[0], false), [uris[0]]);
+  });
+});
+
+describe("openProjectFile in the browser", () => {
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+  const originalWarn = console.warn;
+  let warnings: unknown[][];
+
+  beforeEach(() => {
+    warnings = [];
+    console.warn = (...args: unknown[]) => warnings.push(args);
+  });
+
+  afterEach(() => {
+    console.warn = originalWarn;
+    for (const [name, descriptor] of [
+      ["window", originalWindow],
+      ["document", originalDocument],
+    ] as const) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else Reflect.deleteProperty(globalThis, name);
+    }
+  });
+
+  function setPickerText(text: string): void {
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        showOpenFilePicker: async () => [
+          { name: "project.geolibre", getFile: async () => ({ text: async () => text }) },
+        ],
+      },
+    });
+  }
+
+  it("opens a valid project without falling back", async () => {
+    const text = serializeProject(createEmptyProject("Test project"));
+    setPickerText(text);
+    const result = await openProjectFile();
+    assert.equal(result?.project.name, "Test project");
+    assert.equal(result?.text, text);
+    assert.equal(warnings.length, 0);
+  });
+
+  it("reports empty and incomplete JSON without reopening the picker", async () => {
+    for (const text of ["", '{"name":']) {
+      setPickerText(text);
+      await assert.rejects(openProjectFile(), SyntaxError);
+      assert.equal(warnings.length, 0);
+    }
+  });
+
+  it("reports an empty file selected through the fallback picker", async () => {
+    Object.defineProperty(globalThis, "window", { configurable: true, value: {} });
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        createElement: () => {
+          const input = {
+            files: [{ name: "empty.geolibre", text: async () => "" }],
+            onchange: () => {},
+            addEventListener: () => {},
+            click: () => input.onchange(),
+          };
+          return input;
+        },
+      },
+    });
+    await assert.rejects(openProjectFile(), SyntaxError);
+    assert.equal(warnings.length, 0);
+  });
+
+  it("falls back when the browser picker itself fails", async () => {
+    const text = serializeProject(createEmptyProject("Fallback project"));
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        showOpenFilePicker: async () => {
+          throw new Error("Picker unavailable");
+        },
+      },
+    });
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        createElement: () => {
+          const input = {
+            files: [{ name: "fallback.geolibre", text: async () => text }],
+            onchange: () => {},
+            addEventListener: () => {},
+            click: () => input.onchange(),
+          };
+          return input;
+        },
+      },
+    });
+    const result = await openProjectFile();
+    assert.equal(result?.project.name, "Fallback project");
+    assert.equal(result?.path, "fallback.geolibre");
+    assert.equal(warnings[0]?.[0], "Browser project file picker failed");
+  });
+
+  it("returns null when the picker is cancelled", async () => {
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        showOpenFilePicker: async () => {
+          throw new DOMException("Cancelled", "AbortError");
+        },
+      },
+    });
+    assert.equal(await openProjectFile(), null);
+    assert.equal(warnings.length, 0);
   });
 });
 

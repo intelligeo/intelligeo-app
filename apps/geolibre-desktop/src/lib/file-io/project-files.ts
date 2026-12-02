@@ -45,6 +45,7 @@ export interface OpenedProjectFile {
 async function openProjectFileBrowser(): Promise<OpenedProjectFile | null> {
   const pickerWindow = window as BrowserFilePickerWindow;
   if (pickerWindow.showOpenFilePicker) {
+    let selected: { path: string; text: string } | null = null;
     try {
       const [handle] = await pickerWindow.showOpenFilePicker({
         multiple: false,
@@ -53,15 +54,13 @@ async function openProjectFileBrowser(): Promise<OpenedProjectFile | null> {
       });
       if (!handle) return null;
       const file = await handle.getFile();
-      const text = await file.text();
-      return {
-        project: parseProject(text),
-        path: handle.name || file.name,
-        text,
-      };
+      selected = { path: handle.name || file.name, text: await file.text() };
     } catch (error) {
       if (isAbortError(error)) return null;
       console.warn("Browser project file picker failed", error);
+    }
+    if (selected) {
+      return { ...selected, project: parseProject(selected.text) };
     }
   }
 
@@ -70,7 +69,7 @@ async function openProjectFileBrowser(): Promise<OpenedProjectFile | null> {
     accept: ".geolibre,.json,.geolibre.json",
     readText: true,
   });
-  if (!result?.text) return null;
+  if (!result || result.text === undefined) return null;
   return {
     project: parseProject(result.text),
     path: result.path,
