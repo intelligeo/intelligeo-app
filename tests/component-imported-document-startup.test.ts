@@ -79,6 +79,50 @@ it("opens the startup workspace without discarding unavailable configured defaul
   }
 });
 
+it("seeds the default browser workspace with planning and Swiss basemap layers", () => {
+  const hook = renderHook(() => useStartupProject());
+  try {
+    assert.equal(hook.result.current.settled, true);
+    const layers = useAppStore.getState().layers;
+    assert.deepEqual(
+      layers.map(({ name, visible }) => [name, visible]),
+      [
+        ["Pianificazione comunale", true],
+        ["Pericolo di alluvionamento", false],
+        ["Fermate dei trasporti pubblici", false],
+        ["Piani regolatori (TI-028b.1)", false],
+        ["CH-052.1 Piano di base–MU–CH (a colori)", false],
+        ["SWISSIMAGE", false],
+        ["Carta nazionale (colori)", false],
+        ["Carta nazionale (grigi)", false],
+      ],
+    );
+    const plans = layers.find((layer) => layer.name === "Piani regolatori (TI-028b.1)");
+    assert.ok(plans);
+    assert.equal(
+      (plans.source as Record<string, unknown>).layers,
+      "ti.028b_1.piani_regolatori_ti",
+    );
+    const ch052 = layers.find((layer) => layer.name === "CH-052.1 Piano di base–MU–CH (a colori)");
+    assert.ok(ch052);
+    assert.equal(
+      (ch052.source as Record<string, unknown>).layers,
+      "ch_052_1_v24_0_piano_base_mu_ch_colore",
+    );
+    assert.equal(ch052.type, "wms");
+    const swissimage = layers.find((layer) => layer.name === "SWISSIMAGE");
+    assert.ok(swissimage);
+    assert.equal(swissimage.type, "wmts");
+    assert.equal(
+      (swissimage.source as Record<string, unknown>).attribution,
+      "© swisstopo",
+    );
+    assert.equal(useAppStore.getState().isDirty, false);
+  } finally {
+    hook.unmount();
+  }
+});
+
 it("lets New Project create a blank workspace while keeping retained startup preferences", async () => {
   const defaults = configureRetainedDefaults();
   let created = 0;

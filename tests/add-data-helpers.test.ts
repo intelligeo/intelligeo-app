@@ -568,6 +568,16 @@ describe("attributionForTileUrl", () => {
     assert.equal(attributionForTileUrl("https://wms.geo.ti.ch.example.com/service"), undefined);
   });
 
+  it("credits swisstopo WMTS tiles without matching lookalike hosts", () => {
+    assert.equal(
+      attributionForTileUrl(
+        "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg",
+      ),
+      "© swisstopo",
+    );
+    assert.equal(attributionForTileUrl("https://wmts.geo.admin.ch.example.com/tiles"), undefined);
+  });
+
   it("credits EOX Sentinel-2 cloudless tiles, including subdomain variants", () => {
     assert.equal(
       attributionForTileUrl(
