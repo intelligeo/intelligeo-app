@@ -9,7 +9,7 @@ import {
 import { requestInitialMapCrsFrame } from "@geolibre/map";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { buildWmsLayer } from "../components/layout/add-data/apply-service";
+import { buildWmsLayer, buildWmtsLayer } from "../components/layout/add-data/apply-service";
 import { dataUrlParameters, serviceUrlParameter, stacUrlParameter } from "../lib/data-url";
 import { isTauri } from "../lib/is-tauri";
 import { notify } from "../lib/notify";
@@ -125,24 +125,67 @@ function seedStartupLayers(): Set<string> {
   });
   const configuredLayers = useDesktopSettingsStore.getState().desktopSettings.startup.layers;
   if (!configuredLayers && !isTauri()) {
-    const layers = [
-      ["Pianificazione comunale", "ch_073b_1_v1_2_piani_utilizzazione_comunali_zone_base"],
-      ["Pericolo di alluvionamento", "ti_034_1_v1_0_carta_pericoli_gradi_a_alluvionamento_corso_acqua_principale"],
-      ["Fermate dei trasporti pubblici", "ch_038_1_v2_4_modello_topografico_paesaggio_swisstlm_trasporti_pubblici_fermate"],
+    const wmsLayers = [
+      {
+        name: "Pianificazione comunale",
+        layers: "ch_073b_1_v1_2_piani_utilizzazione_comunali_zone_base",
+        visible: true,
+      },
+      {
+        name: "Pericolo di alluvionamento",
+        layers: "ti_034_1_v1_0_carta_pericoli_gradi_a_alluvionamento_corso_acqua_principale",
+        visible: false,
+      },
+      {
+        name: "Fermate dei trasporti pubblici",
+        layers: "ch_038_1_v2_4_modello_topografico_paesaggio_swisstlm_trasporti_pubblici_fermate",
+        visible: false,
+      },
+      {
+        name: "Piani regolatori (TI-028b.1)",
+        layers: "ti.028b_1.piani_regolatori_ti",
+        visible: false,
+      },
+      {
+        name: "CH-052.1 Piano di base–MU–CH (a colori)",
+        layers: "ch_052_1_v24_0_piano_base_mu_ch_colore",
+        visible: false,
+      },
     ];
-    projectBase.layers = layers.map(([name, layer], index) => ({
-      ...buildWmsLayer({
-        name: name!,
-        endpoint: "https://wms.geo.ti.ch/service",
-        layers: layer!,
-        styles: "",
-        format: "image/png",
-        transparent: true,
-        tileSize: "256",
-        version: "1.3.0",
-      }),
-      visible: index === 0,
-    }));
+    const basemapLayers = [
+      {
+        name: "SWISSIMAGE",
+        url: "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg",
+      },
+      {
+        name: "Carta nazionale (colori)",
+        url: "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg",
+      },
+      {
+        name: "Carta nazionale (grigi)",
+        url: "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-grau/default/current/3857/{z}/{x}/{y}.jpeg",
+      },
+    ];
+    projectBase.layers = [
+      ...wmsLayers.map(({ name, layers, visible }) => ({
+        ...buildWmsLayer({
+          name,
+          endpoint: "https://wms.geo.ti.ch/service",
+          layers,
+          styles: "",
+          format: "image/png",
+          transparent: true,
+          tileSize: "256",
+          version: "1.3.0",
+          crs: "EPSG:3857",
+        }),
+        visible,
+      })),
+      ...basemapLayers.map(({ name, url }) => ({
+        ...buildWmtsLayer({ name, url, tileSize: "256" }),
+        visible: false,
+      })),
+    ];
   }
   const project = withStartupLayers(projectBase);
   if (project.layers.length === 0) return new Set();

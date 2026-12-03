@@ -139,19 +139,21 @@ export function createBaseLayer(
 }
 
 /**
- * Attribution required for known keyless tile hosts whose license mandates a
- * credit (EOX Sentinel-2 cloudless under CC BY 4.0; GEBCO bathymetry). Returns
- * the attribution string for a recognized host so the tile layer credits its
- * source in MapLibre's attribution control, or `undefined` for
- * unrecognized/invalid URLs. Keying off the host (not an exact URL) means the
- * credit attaches however the layer was added — a sample preset or a
- * hand-pasted service URL, including the WMS GetMap template built from it.
+ * Attribution required for known keyless tile hosts. Returns the attribution
+ * string for a recognized host so the tile layer credits its source in
+ * MapLibre's attribution control, or `undefined` for unrecognized/invalid URLs.
+ * Keying off the host (not an exact URL) means the credit attaches however the
+ * layer was added — a sample preset or a hand-pasted service URL, including the
+ * WMS GetMap template built from it.
  */
 export function attributionForTileUrl(url: string): string | undefined {
   try {
     const { hostname, href } = new URL(url);
     if (hostname === "wms.geo.ti.ch") {
       return "Fonte: Amministrazione cantonale - Canton Ticino";
+    }
+    if (hostname === "wmts.geo.admin.ch") {
+      return "© swisstopo";
     }
     // Key off the EOX host + Sentinel-2 cloudless layer id rather than one exact
     // hostname, so a pasted URL on another eox.at subdomain still carries the
